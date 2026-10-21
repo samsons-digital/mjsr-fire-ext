@@ -464,7 +464,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-const GAS_URL='https://script.google.com/macros/s/AKfycbzx6nnZZRln3Ee-AUjbsTu96mjoGZkLKpSTvgt4bEI4UxNKB1URXTPcXGXvHgb4GgPt/exec';
+const GAS_URL='https://script.google.com/macros/s/AKfycbzOvjJFBAlqRkY67SRjcsWD51oJXVmqtKj2956ah5Wus1ERis68b0rhq4TfIcrc2ofJ/exec';
 const ADMIN_PIN='1234';
 const PAGE_SIZE=25;
 
@@ -542,7 +542,16 @@ const SITE_DEFS={
       {id:'GV-08',type:'CO2',dept:'GENERAL',loc:'Ferris Wheel Generator Container'},
     ]},
   MH:{id:'MH',label:'Malam House',short:'Malam House',icon:'🏡',color:'#6d4c41',prefix:'MH',placeholder:true,depts:['GENERAL'],seed:[]},
-  FG:{id:'FG',label:'Fiza Gut Guesthouse',short:'Fiza Gut',icon:'🏘',color:'#7d3c98',prefix:'FG',placeholder:true,depts:['GENERAL'],seed:[]},
+  FG:{id:'FG',label:'Fiza Gut Guesthouse',short:'Fiza Gut',icon:'🏘',color:'#7d3c98',prefix:'FG',placeholder:false,depts:['GENERAL','ROOMS','KITCHEN','RECEPTION'],seed:[
+    {id:'FG-01',type:'CO2',dept:'RECEPTION',loc:'Reception Entrance'},
+    {id:'FG-02',type:'CO2',dept:'RECEPTION',loc:'Reception Counter'},
+    {id:'FG-03',type:'CO2',dept:'KITCHEN',loc:'Kitchen Area'},
+    {id:'FG-04',type:'CO2',dept:'KITCHEN',loc:'Kitchen Exit'},
+    {id:'FG-05',type:'DCP',dept:'ROOMS',loc:'Guest Rooms Corridor'},
+    {id:'FG-06',type:'DCP',dept:'ROOMS',loc:'Guest Rooms Upper Floor'},
+    {id:'FG-07',type:'DCP',dept:'GENERAL',loc:'Main Entrance'},
+    {id:'FG-08',type:'DCP',dept:'GENERAL',loc:'Generator Room'},
+  ]},
   VM:{id:'VM',label:'Vehicles & Machinery',short:'Vehicles',icon:'🚗',color:'#2e4057',prefix:'VM',placeholder:false,
     depts:['VEHICLES','MACHINERY','PISTENBULLY'],
     seed:[
