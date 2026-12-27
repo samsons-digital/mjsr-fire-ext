@@ -181,10 +181,6 @@
   .modal-overlay.open .modal-box{transform:scale(1);}
   .modal-box h3{font-size:17px;font-weight:700;margin-bottom:5px;}
   .modal-box p{font-size:12px;color:var(--muted);margin-bottom:16px;}
-  .pin-input{width:100%;padding:12px;border:2px solid var(--border);border-radius:11px;font-size:20px;letter-spacing:6px;text-align:center;font-weight:700;color:var(--slate);margin-bottom:14px;transition:border-color .2s;}
-  .pin-input:focus{outline:none;border-color:var(--site-color);}
-  .pin-input.shake{animation:shake .4s;border-color:var(--red);}
-  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
   .modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .modal-btn{padding:11px;border-radius:9px;border:none;font-size:13px;font-weight:600;cursor:pointer;}
   .modal-btn.primary{background:var(--site-color);color:var(--white);}
@@ -241,7 +237,7 @@
   /* PRINT */
   @media print{
     #siteSelector,.header,.nav-tabs,#view-scan,#view-assets,#view-log,
-    #view-dashboard,#view-config,#qrFilterRow,#pinModal,#cfgPinModal,
+    #view-dashboard,#view-config,#qrFilterRow,
     #feModal,#deleteModal,.toast,#qrOverlay,.btn-manual{display:none!important;}
     #view-qrlabels{display:block!important;padding:0!important;}
     #view-qrlabels>div:first-child{display:none!important;}
@@ -287,7 +283,6 @@
         <p id="headerSub">Samsons Group</p>
       </div>
       <div class="header-btns">
-        <button class="header-btn" onclick="openPinModal()">🔒 Admin</button>
         <button class="header-btn" onclick="goHome()">⌂ Sites</button>
       </div>
     </div>
@@ -297,7 +292,7 @@
       <div class="nav-tab"        onclick="showTab('log')"       id="tab-log">       <span class="tab-icon">📋</span>Log</div>
       <div class="nav-tab"        onclick="showTab('dashboard')" id="tab-dashboard"> <span class="tab-icon">📊</span>Dashboard</div>
       <div class="nav-tab"        onclick="showTab('qrlabels')"  id="tab-qrlabels">  <span class="tab-icon">🏷️</span>QR Labels</div>
-      <div class="nav-tab"        onclick="showTab('config')"    id="tab-config">    <span class="tab-icon">⚙️</span>Config</div>
+      <div class="nav-tab" style="display:none" onclick="showTab('config')" id="tab-config">    <span class="tab-icon">⚙️</span>Config</div>
     </div>
   </div>
 
@@ -389,7 +384,6 @@
       <div id="deptBars"></div>
     </div>
     <div id="adminPanel">
-      <div class="admin-header"><span>🔐 Admin Panel</span><button class="admin-logout" onclick="logoutAdmin()">Log Out</button></div>
       <div class="section-title">EXPIRY ALERTS</div>
       <div id="expiryList"><div class="loading-msg"><div class="spin"></div><br>Loading...</div></div>
     </div>
@@ -415,7 +409,7 @@
         <div style="font-size:14px;font-weight:700;">Asset Configuration</div>
         <div style="font-size:11px;color:var(--muted);margin-top:1px;" id="cfgSubtitle">Loading...</div>
       </div>
-      <button class="btn-add-fe" onclick="cfgPinGate('add',null)">＋ Add Unit</button>
+      <button class="btn-add-fe" onclick="cfgDo('add',null)">＋ Add Unit</button>
     </div>
     <div style="display:flex;gap:7px;margin-bottom:11px;">
       <input type="text" class="input-field" id="cfgSearch" placeholder="🔍  Search..." oninput="renderConfigList()" style="flex:1;">
@@ -426,21 +420,6 @@
 </div>
 
 <!-- MODALS -->
-<div class="modal-overlay" id="pinModal">
-  <div class="modal-box">
-    <h3>🔐 Admin Access</h3><p>Enter PIN to access the admin dashboard.</p>
-    <input type="password" class="pin-input" id="pinInput" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter')checkPin()">
-    <div class="modal-btns"><button class="modal-btn secondary" onclick="closePinModal()">Cancel</button><button class="modal-btn primary" onclick="checkPin()">Enter</button></div>
-  </div>
-</div>
-<div class="modal-overlay" id="cfgPinModal">
-  <div class="modal-box" style="max-width:310px;">
-    <h3>🔒 Config Access</h3><p>Enter PIN to make changes.</p>
-    <input type="password" class="pin-input" id="cfgPinInput" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter')checkCfgPin()">
-    <div style="font-size:10px;color:var(--muted);text-align:center;margin-bottom:10px;" id="cfgPinHint"></div>
-    <div class="modal-btns"><button class="modal-btn secondary" onclick="closeCfgPinModal()">Cancel</button><button class="modal-btn primary" onclick="checkCfgPin()">Enter</button></div>
-  </div>
-</div>
 <div class="modal-overlay" id="feModal">
   <div class="modal-box" style="max-width:370px;">
     <h3 id="feModalTitle">➕ Add Extinguisher</h3>
@@ -463,16 +442,16 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/mjsr-staff-login/signin.js"></script>
 <script>
 const GAS_URL='https://script.google.com/macros/s/AKfycbzOvjJFBAlqRkY67SRjcsWD51oJXVmqtKj2956ah5Wus1ERis68b0rhq4TfIcrc2ofJ/exec';
-const ADMIN_PIN='1234';
 const PAGE_SIZE=25;
 
 async function gasPost(p){
-  if(!GAS_URL||GAS_URL==='YOUR_GAS_URL_HERE') throw new Error('Backend not connected yet.');
-  const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(p)});
-  const t=await r.text();
-  try{return JSON.parse(t);}catch(e){throw new Error('Backend returned unexpected response.');}
+  if(/^get/.test(p.action)) return Staff.post(GAS_URL,p);
+  if(sending) throw new Error('Please wait, still sending.');
+  sending=true;
+  try{return await Staff.post(GAS_URL,p);}catch(e){throw new Error('No connection. Not saved. Please try again.');}finally{sending=false;}
 }
 
 // ── SITE DEFINITIONS ──────────────────────────────────────────
@@ -580,7 +559,8 @@ const SITE_DEFS={
 
 // ── STATE ─────────────────────────────────────────────────────
 let currentSiteId=null,ASSETS=[],selectedCondition='',selectedGas='',currentFeId='';
-let isAdminUnlocked=false,cfgUnlocked=false,cfgPendingAction=null,cfgLockTimer=null;
+let me={name:'',level:'staff'},serverList=false,sending=false;
+const isManager=()=>me.level==='manager';
 let editingFeId=null,deletingFeId=null,logPage=1,allLogData=[],currentAssetFilter='ALL',currentQrFilter='ALL';
 let qrStream=null,qrAnimFrame=null;
 
@@ -591,6 +571,7 @@ async function fetchSiteAssets(siteId){
   //    NOT that there are genuinely no units — so we don't let it wipe localStorage.
   try {
     const data = await gasPost({ action:'getAssets', site:siteId });
+    if (data.status === 'ok' && Array.isArray(data.assets) && siteId === currentSiteId) serverList = true;
     if (data.status === 'ok' && Array.isArray(data.assets) && data.assets.length > 0) {
       try { localStorage.setItem('fe_assets_'+siteId, JSON.stringify(data.assets)); } catch(e){}
       return data.assets;
@@ -611,22 +592,12 @@ async function fetchSiteAssets(siteId){
   return SITE_DEFS[siteId].seed.map(a=>({...a}));
 }
 
-async function pushSiteAssets(siteId, assets){
-  // 1. Always write to localStorage immediately so UI is instant
-  try { localStorage.setItem('fe_assets_'+siteId, JSON.stringify(assets)); } catch(e){}
-  // 2. Push to GAS — this is the durable store
-  if (!GAS_URL || GAS_URL === 'YOUR_GAS_URL_HERE') return; // skip if not configured
+async function pushSiteAssets(siteId, assets){   // true = saved
   try {
     const data = await gasPost({ action:'saveAssets', site:siteId, assets });
-    if (!data || data.status !== 'ok') {
-      throw new Error(data && data.message ? data.message : 'Save returned non-ok status');
-    }
-    // Success — silently update localStorage with confirmed server state
-  } catch(e) {
-    // Visible warning — user must know the save failed so they can retry
-    showToast('⚠️ Cloud save failed — changes saved locally only. Retry by editing the unit again.', 'error');
-    console.error('pushSiteAssets GAS error:', e.message);
-  }
+    if (data.status !== 'ok') throw new Error(data.message || 'Not saved. Please try again.');
+    return true;
+  } catch(e) { showToast(e.message, 'error'); return false; }
 }
 
 // Legacy sync helpers still used by buildSiteSelector for the count display
@@ -639,11 +610,13 @@ function saveSiteAssets(siteId,assets){
 }
 
 // ── INIT ──────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded',()=>{
+document.addEventListener('DOMContentLoaded',async()=>{
   buildSiteSelector();
+  me=await Staff.ready('mjsr-fire-ext');
+  document.getElementById('tab-config').style.display=isManager()?'':'none';
   const p=new URLSearchParams(window.location.search);
   const s=p.get('site'),f=p.get('fe');
-  if(s&&SITE_DEFS[s]){selectSite(s);if(f){openInspectForm(f.toUpperCase());showTab('scan');}}
+  if(s&&SITE_DEFS[s]){await selectSite(s);if(f){openInspectForm(f.toUpperCase());showTab('scan');}}
 });
 
 function buildSiteSelector(){
@@ -672,11 +645,11 @@ async function selectSite(siteId){
   document.getElementById('headerSub').textContent=site.label+' — Samsons Group';
   document.getElementById('siteSelector').style.display='none';
   document.getElementById('mainPortal').style.display='block';
-  isAdminUnlocked=false; cfgUnlocked=false;
+  serverList=false;
   selectedCondition=''; selectedGas=''; currentFeId='';
   currentAssetFilter='ALL'; currentQrFilter='ALL';
   logPage=1; allLogData=[];
-  document.getElementById('adminPanel').classList.remove('active');
+  document.getElementById('adminPanel').classList.toggle('active',isManager());
   initDates(); refreshManualSelect();
   renderAssetFilters(); renderAssetList('ALL');
   renderQRFilters(); document.getElementById('qrGrid').innerHTML='';
@@ -722,15 +695,6 @@ function initDates(){
   document.getElementById('expiryDate').value=ny.toISOString().split('T')[0];
 }
 
-function refreshAllViews(){
-  pushSiteAssets(currentSiteId,ASSETS); // pushes to GAS + localStorage
-  refreshManualSelect(); renderAssetFilters(); renderAssetList(currentAssetFilter);
-  renderQRFilters(); document.getElementById('qrGrid').innerHTML='';
-  renderConfigDeptFilter(); renderConfigList();
-  document.getElementById('cfgSubtitle').textContent=ASSETS.length+' units registered';
-  buildSiteSelector();
-}
-
 // UI-only refresh — used after an explicit pushSiteAssets call to avoid double-push
 function refreshAllViewsLocal(){
   try { localStorage.setItem('fe_assets_'+currentSiteId, JSON.stringify(ASSETS)); } catch(e){}
@@ -761,6 +725,7 @@ function showTab(tab){
 
 // ── INSPECT ───────────────────────────────────────────────────
 function showScanHero(){
+  document.getElementById('scanHero').style.display='';
   document.getElementById('scanHero').innerHTML=`
     <div class="scan-hero">
       <div class="hero-icon">🧯</div><h2>Fire Extinguisher Inspection</h2>
@@ -787,10 +752,11 @@ function openInspectForm(feId){
   document.getElementById('formFeType').textContent=a.type;
   document.getElementById('formFeDept').textContent=a.dept;
   document.getElementById('comments').value='';
-  document.getElementById('inspectorName').value='';
+  document.getElementById('inspectorName').value=me.name;
   ['good','fair','faulty'].forEach(c=>document.getElementById('cond-'+c).className='cond-btn');
   ['full','partial','empty'].forEach(g=>document.getElementById('gas-'+g).className='gas-btn');
   initDates();
+  if(a.exp)document.getElementById('expiryDate').value=a.exp;   // the known expiry date, not today plus one year
   document.getElementById('scanHero').style.display='none';
   document.getElementById('inspectForm').style.display='block';
   window.scrollTo(0,0);
@@ -828,7 +794,7 @@ async function submitInspection(){
     const data=await gasPost(payload);
     if(data.status==='ok'){showToast('✓ Inspection submitted');showScanHero();}
     else throw new Error(data.message||'Unknown error');
-  }catch(err){showToast(err.message.includes('not connected')?'Backend not connected yet':'Error: '+err.message,'error');}
+  }catch(err){showToast(err.message,'error');}
   btn.disabled=false; btn.innerHTML='<span>✓</span> Submit Inspection';
 }
 
@@ -929,14 +895,13 @@ function renderDashboard(data){
     const ins=deptData[dept]||0,tot=ASSETS.filter(a=>a.dept===dept).length,pct=tot?Math.round((ins/tot)*100):0;
     return `<div class="dept-bar-row"><div class="dept-bar-label"><span class="dept-name">${dept.charAt(0)+dept.slice(1).toLowerCase()}</span><span class="dept-pct">${ins}/${tot} (${pct}%)</span></div><div class="dept-bar-track"><div class="dept-bar-fill" style="width:${pct}%"></div></div></div>`;
   }).join('');
-  if(isAdminUnlocked&&data&&data.expiry) renderExpiryList(data.expiry);
+  if(isManager()&&data&&data.expiry) renderExpiryList(data.expiry);
 }
 function renderExpiryList(rows){
   const el=document.getElementById('expiryList');
   if(!rows||!rows.length){el.innerHTML='<div class="empty-msg"><div class="empty-icon">✅</div>No expiry alerts.</div>';return;}
-  const today=new Date();
   el.innerHTML=rows.map(r=>{
-    const exp=new Date(r.expiryDate),diff=Math.round((exp-today)/86400000);
+    const diff=r.daysLeft;
     let cls='ok',lbl='Valid';
     if(diff<0){cls='expired';lbl='EXPIRED';}else if(diff<=30){cls='due-soon';lbl=diff+'d left';}
     return `<div class="expiry-item ${cls}"><div class="expiry-info"><div class="exp-id">${r.feId}</div><div class="exp-loc">${r.location}</div></div><div class="expiry-date ${cls}">${lbl}</div></div>`;
@@ -1017,32 +982,16 @@ function renderConfigList(){
         <div style="color:var(--muted);font-size:16px;flex-shrink:0;">›</div>
       </div>
       <div class="cfg-item-actions" style="display:none;">
-        <button class="cfg-btn-edit"   onclick="cfgPinGate('edit','${a.id}')">✏️ Edit</button>
-        <button class="cfg-btn-delete" onclick="cfgPinGate('delete','${a.id}')">🗑️ Remove</button>
+        <button class="cfg-btn-edit"   onclick="cfgDo('edit','${a.id}')">✏️ Edit</button>
+        <button class="cfg-btn-delete" onclick="cfgDo('delete','${a.id}')">🗑️ Remove</button>
       </div>
     </div>`).join('');
 }
-function cfgPinGate(action,id){
-  if(cfgUnlocked){dispatchCfgAction(action,id);return;}
-  cfgPendingAction={action,id};
-  document.getElementById('cfgPinInput').value=''; document.getElementById('cfgPinHint').textContent='';
-  document.getElementById('cfgPinModal').classList.add('open');
-  setTimeout(()=>document.getElementById('cfgPinInput').focus(),200);
+function cfgDo(action,id){
+  if(!isManager())return;
+  if(!serverList){showToast('The list did not load. Please check the internet and open the site again.','error');return;}
+  if(action==='add')openAddModal(); if(action==='edit')openEditModal(id); if(action==='delete')openDeleteModal(id);
 }
-function checkCfgPin(){
-  const v=document.getElementById('cfgPinInput').value;
-  if(v===ADMIN_PIN){
-    cfgUnlocked=true; closeCfgPinModal();
-    if(cfgPendingAction){dispatchCfgAction(cfgPendingAction.action,cfgPendingAction.id);cfgPendingAction=null;}
-    clearTimeout(cfgLockTimer); cfgLockTimer=setTimeout(()=>{cfgUnlocked=false;},5*60*1000);
-  }else{
-    const inp=document.getElementById('cfgPinInput');
-    inp.classList.add('shake'); inp.value=''; document.getElementById('cfgPinHint').textContent='Incorrect PIN';
-    setTimeout(()=>inp.classList.remove('shake'),500);
-  }
-}
-function closeCfgPinModal(){document.getElementById('cfgPinModal').classList.remove('open');cfgPendingAction=null;}
-function dispatchCfgAction(a,id){if(a==='add')openAddModal();if(a==='edit')openEditModal(id);if(a==='delete')openDeleteModal(id);}
 
 function openAddModal(){
   editingFeId=null;
@@ -1090,32 +1039,17 @@ async function saveFeModal(){
   if(!loc){showToast('Location is required','error');return;}
 
   const btn=document.getElementById('feModalSaveBtn');
-  btn.disabled=true; btn.textContent='Saving to cloud...';
+  btn.disabled=true; btn.textContent='Saving...';
 
-  let newId = '';
-  if(editingFeId===null){
-    if(ASSETS.find(a=>a.id===rawId)){showToast(rawId+' already exists','error');btn.disabled=false;btn.textContent='Add Unit';return;}
-    ASSETS.push({id:rawId,type,dept,loc});
-    ASSETS.sort((a,b)=>{const na=parseInt(a.id.replace(/[^0-9]/g,''))||0,nb=parseInt(b.id.replace(/[^0-9]/g,''))||0;return na-nb;});
-    newId = rawId;
-  }else{
-    const idx=ASSETS.findIndex(a=>a.id===editingFeId);
-    if(idx===-1){showToast('Unit not found','error');btn.disabled=false;btn.textContent='Save Changes';return;}
-    ASSETS[idx]={id:editingFeId,type,dept,loc};
-    newId = editingFeId;
-  }
-
-  closeFeModal();
-
-  // Push to GAS — pushSiteAssets will show a warning toast if it fails
-  await pushSiteAssets(currentSiteId, ASSETS);
-  refreshAllViewsLocal();
-
-  // Only show success toast if we didn't already show an error toast
-  const toastEl = document.getElementById('toast');
-  if (!toastEl.classList.contains('error') || !toastEl.classList.contains('show')) {
-    showToast('✓ ' + newId + (editingFeId===null ? ' added' : ' updated') + ' — saved to cloud');
-  }
+  const add=editingFeId===null, id=add?rawId:editingFeId;
+  if(add&&ASSETS.find(a=>a.id===id)){showToast(id+' already exists','error');btn.disabled=false;btn.textContent='Add Unit';return;}
+  const next=ASSETS.filter(a=>a.id!==id).concat({id,type,dept,loc});
+  const num=a=>parseInt(a.id.replace(/[^0-9]/g,''))||0;
+  next.sort((a,b)=>num(a)-num(b));
+  const saved=await pushSiteAssets(currentSiteId,next);   // the window stays open when it is not saved
+  btn.disabled=false; btn.textContent=add?'Add Unit':'Save Changes';
+  if(!saved)return;
+  ASSETS=next; closeFeModal(); refreshAllViewsLocal(); showToast('✓ '+id+(add?' added':' updated'));
 }
 function openDeleteModal(feId){
   const a=ASSETS.find(x=>x.id===feId);if(!a)return;
@@ -1126,37 +1060,11 @@ function openDeleteModal(feId){
 function closeDeleteModal(){document.getElementById('deleteModal').classList.remove('open');deletingFeId=null;}
 async function confirmDelete(){
   if(!deletingFeId)return;
-  const idx=ASSETS.findIndex(a=>a.id===deletingFeId);
-  if(idx!==-1){
-    const rem=ASSETS.splice(idx,1)[0];
-    closeDeleteModal();
-    await pushSiteAssets(currentSiteId,ASSETS);
-    refreshAllViewsLocal();
-    showToast(rem.id+' removed and saved');
-  }
+  const id=deletingFeId, next=ASSETS.filter(a=>a.id!==id);
+  closeDeleteModal();
+  if(!await pushSiteAssets(currentSiteId,next))return;
+  ASSETS=next; refreshAllViewsLocal(); showToast(id+' removed and saved');
 }
-
-// ── ADMIN PIN ─────────────────────────────────────────────────
-function openPinModal(){
-  if(isAdminUnlocked){showTab('dashboard');return;}
-  document.getElementById('pinInput').value='';
-  document.getElementById('pinModal').classList.add('open');
-  setTimeout(()=>document.getElementById('pinInput').focus(),200);
-}
-function closePinModal(){document.getElementById('pinModal').classList.remove('open');}
-function checkPin(){
-  const v=document.getElementById('pinInput').value;
-  if(v===ADMIN_PIN){
-    isAdminUnlocked=true; closePinModal();
-    document.getElementById('adminPanel').classList.add('active');
-    showTab('dashboard'); loadDashboard(); showToast('Admin access granted');
-  }else{
-    const inp=document.getElementById('pinInput');
-    inp.classList.add('shake'); inp.value='';
-    setTimeout(()=>inp.classList.remove('shake'),500); showToast('Incorrect PIN','error');
-  }
-}
-function logoutAdmin(){isAdminUnlocked=false;document.getElementById('adminPanel').classList.remove('active');showToast('Logged out');}
 
 // ── QR SCANNER ────────────────────────────────────────────────
 async function openScanner(){
@@ -1183,12 +1091,12 @@ function scanFrame(video){
     });
   }else qrAnimFrame=requestAnimationFrame(()=>scanFrame(video));
 }
-function handleQrResult(raw){
+async function handleQrResult(raw){
   closeScanner();
   let feId=raw,siteId=currentSiteId;
   try{const u=new URL(raw);feId=u.searchParams.get('fe')||raw;const s=u.searchParams.get('site');if(s&&SITE_DEFS[s])siteId=s;}catch(e){}
   feId=feId.trim().toUpperCase();
-  if(siteId!==currentSiteId)selectSite(siteId);
+  if(siteId!==currentSiteId)await selectSite(siteId);
   const asset=ASSETS.find(a=>a.id===feId);
   if(asset){openInspectForm(feId);showTab('scan');}
   else showToast('QR not recognised: '+feId,'error');
