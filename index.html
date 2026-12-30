@@ -610,13 +610,20 @@ function saveSiteAssets(siteId,assets){
 }
 
 // ── INIT ──────────────────────────────────────────────────────
+// View only: the saving parts are hidden here, and the script refuses every save too.
+function viewOnly(hide) {
+  const s = document.createElement('style'); s.textContent = hide + '{display:none!important}'; document.head.appendChild(s);
+  const d = document.createElement('div'); d.id = 'view-note'; d.textContent = 'You can see everything here. To change something, please ask Ghazan.';
+  d.style.cssText = 'padding:9px 14px;font:14px system-ui,sans-serif;color:#12263f;background:#e6f4f1;text-align:center'; document.body.prepend(d);
+}
 document.addEventListener('DOMContentLoaded',async()=>{
   buildSiteSelector();
   me=await Staff.ready('mjsr-fire-ext');
+  if(me.level==='view')viewOnly('#tab-scan,#view-scan,#view-config');
   document.getElementById('tab-config').style.display=isManager()?'':'none';
   const p=new URLSearchParams(window.location.search);
   const s=p.get('site'),f=p.get('fe');
-  if(s&&SITE_DEFS[s]){await selectSite(s);if(f){openInspectForm(f.toUpperCase());showTab('scan');}}
+  if(s&&SITE_DEFS[s]){await selectSite(s);if(f&&me.level!=='view'){openInspectForm(f.toUpperCase());showTab('scan');}}
 });
 
 function buildSiteSelector(){
@@ -654,7 +661,7 @@ async function selectSite(siteId){
   renderAssetFilters(); renderAssetList('ALL');
   renderQRFilters(); document.getElementById('qrGrid').innerHTML='';
   renderConfigDeptFilter(); renderConfigList(); loadDashboard();
-  showTab('scan');
+  showTab(me.level==='view'?'dashboard':'scan');
   if(site.placeholder) showPlaceholder();
   // Now fetch fresh from GAS and update if different
   const fresh = await fetchSiteAssets(siteId);
@@ -817,7 +824,7 @@ function renderAssetList(dept){
   const im={'DCP':'🔴','AFFF':'🟢','CO2':'⚫','DCP Trolley':'🛒'};
   if(!filtered.length){list.innerHTML='<div class="empty-msg"><div class="empty-icon">🧯</div>No units yet. Use Config to add.</div>';return;}
   list.innerHTML=filtered.map(a=>`
-    <div class="asset-row" onclick="openInspectForm('${a.id}');showTab('scan');">
+    <div class="asset-row" ${me.level==='view'?'':`onclick="openInspectForm('${a.id}');showTab('scan');"`}>
       <div class="asset-row-icon">${im[a.type]||'🧯'}</div>
       <div class="asset-row-info">
         <div class="asset-row-id">${a.id}</div>
@@ -895,7 +902,7 @@ function renderDashboard(data){
     const ins=deptData[dept]||0,tot=ASSETS.filter(a=>a.dept===dept).length,pct=tot?Math.round((ins/tot)*100):0;
     return `<div class="dept-bar-row"><div class="dept-bar-label"><span class="dept-name">${dept.charAt(0)+dept.slice(1).toLowerCase()}</span><span class="dept-pct">${ins}/${tot} (${pct}%)</span></div><div class="dept-bar-track"><div class="dept-bar-fill" style="width:${pct}%"></div></div></div>`;
   }).join('');
-  if(isManager()&&data&&data.expiry) renderExpiryList(data.expiry);
+  if((isManager()||me.level==='view')&&data&&data.expiry) renderExpiryList(data.expiry);
 }
 function renderExpiryList(rows){
   const el=document.getElementById('expiryList');
